@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String?
+  email         String?        @unique
+  emailVerified DateTime?
+  image         String?
+  githubLogin   String?        @unique
+  avatarUrl     String?
+  bio           String?
+  company       String?
+  location      String?
+  blog          String?
+  followers     Int            @default(0)
+  following     Int            @default(0)
+  publicRepos   Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  accounts      Account[]
+  sessions      Session[]
+  repositories  Repository[]
+  dailyActivity DailyActivity[]
+  syncState     SyncState?
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Repository {
+  id                String   @id @default(cuid())
+  githubId          Int      @unique
+  userId            String
+  name              String
+  fullName          String
+  description       String?  @db.Text
+  htmlUrl           String
+  stars             Int      @default(0)
+  forks             Int      @default(0)
+  language          String?
+  isPrivate         Boolean  @default(false)
+  isFork            Boolean  @default(false)
+  isArchived        Boolean  @default(false)
+  topics            String[] @default([])
+  createdAtGithub   DateTime
+  updatedAtGithub   DateTime
+  pushedAt          DateTime?
+  syncedAt          DateTime @default(now())
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAtGithub])
+  @@index([userId, stars])
+}
+
+model DailyActivity {
+  id                 String   @id @default(cuid())
+  userId             String
+  date               DateTime @db.Date
+  contributionCount  Int      @default(0)
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model SyncState {
+  id                  String    @id @default(cuid())
+  userId              String    @unique
+  lastSyncedAt        DateTime?
+  rateLimitRemaining  Int?
+  rateLimitResetAt    DateTime?
+  totalCommits        Int       @default(0)
+  totalPullRequests   Int       @default(0)
+  totalIssues         Int       @default(0)
+  status              String    @default("idle")
+  errorMessage        String?   @db.Text
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
