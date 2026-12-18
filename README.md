@@ -86,23 +86,4 @@ For schema changes during local development, update `prisma/schema.prisma` and r
 | `npm run db:deploy` | Apply committed migrations in a deployment |
 | `npm run db:studio` | Open Prisma Studio |
 
-## Vercel deployment
 
-1. Create a managed PostgreSQL database and configure its pooled connection URL as `DATABASE_URL`, plus its direct connection URL as `DIRECT_URL`.
-2. Import the project into Vercel and add `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `AUTH_TRUST_HOST=true`, `AUTH_GITHUB_ID`, and `AUTH_GITHUB_SECRET` to the relevant deployment environments. Add `OPENAI_API_KEY` only if AI insights are wanted.
-3. In the GitHub OAuth App, set the production homepage to your Vercel domain and the callback URL to `https://YOUR_DOMAIN/api/auth/callback/github`.
-4. Apply database migrations before serving the new release, using a migration job or release command with the database URL:
-
-   ```bash
-   npm run db:deploy
-   ```
-
-5. Deploy with the default Next.js build command, `npm run build`. The Prisma client is generated during install. Keep database credentials and all OAuth/OpenAI secrets in server-side environment variables only.
-
-## Data, privacy, and limits
-
-- GitHub API calls are made only from server routes. The browser receives a dashboard DTO and never receives an OAuth access token.
-- Profile, repository, contribution-calendar, rate-limit, and sync metadata are stored in PostgreSQL. Re-syncing updates only changed repository/activity rows, removes deleted or out-of-window records, and commits the snapshot atomically so a failed fetch does not leave partial data.
-- GitHub API failures and rate limits are surfaced in the dashboard. A GitHub `401` requires reconnecting the account; a `403` rate-limit response includes the reset time when GitHub provides it.
-- The displayed repository set consists of repositories returned by GitHub's authenticated `/user/repos` endpoint for the granted scope. Contribution totals cover the latest rolling year; they are not lifetime totals.
-- AI reflections are generated only after an explicit click. When enabled, the server sends aggregate activity totals and repository language counts to the configured OpenAI endpoint. Disable the feature by removing `OPENAI_API_KEY`.
